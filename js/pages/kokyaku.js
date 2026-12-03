@@ -1,5 +1,6 @@
 // 顧客リスト（段階①：会社カルテ＋打ち合わせメモ。一覧・絞り込み・編集は段階④）
 import { el, val, short, msg, pill, kv, body, q, fail, likeSafe, daysAgo, ymd, companyPicker, inboxList } from "../ui.js";
+import { todayStr } from "../lib.js";
 
 export async function render(box, ctx, id) {
   const { sb, go } = ctx;
@@ -55,7 +56,7 @@ async function karte(sb, c, box) {
 // 打ち合わせメモ → 受付 → 家PC（uketsuke.py）が台帳シートへ
 async function memoForm(sb, reloadInbox) {
   let picked = null;
-  const day = el("input", { type: "date", value: new Date().toISOString().slice(0, 10) });
+  const day = el("input", { type: "date", value: todayStr() });
   const memo = el("textarea", { placeholder: "話したこと（そのまま台帳のメモに日付つきで足されます）" });
   const nxtDay = el("input", { type: "date" });
   const nxtText = el("input", { type: "text", placeholder: "次にやること（例：人材リストを送る）" });

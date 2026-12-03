@@ -76,3 +76,9 @@ test("filterTasks: 同じ期日は優先の小さい順", () => {
   const rs = [{ タスクキー: "x", 期日: "2026-12-04", 優先: 3, 状態: "未着手" }, { タスクキー: "y", 期日: "2026-12-04", 優先: 1, 状態: "未着手" }];
   assert.deepEqual(keys(filterTasks(rs, "today", "2026-12-04")), ["y", "x"]);
 });
+
+import { daysAgo } from "../js/ui.js";
+import { todayStr as todayLocal } from "../js/lib.js";
+test("daysAgo(0) はこの端末の今日（朝9時前でも前日にならない）", () => {
+  assert.equal(daysAgo(0), todayLocal());
+});

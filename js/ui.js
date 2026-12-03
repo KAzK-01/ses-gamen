@@ -1,3 +1,5 @@
+import { addDays, todayStr } from "./lib.js";
+
 // 小さな道具。文字は必ず textContent で入れる（メール本文などをそのまま HTML にしない）
 
 export function el(tag, attrs, ...kids) {
@@ -16,7 +18,7 @@ export const short = (s, n) => { s = val(s).replace(/\s+/g, " ").trim(); return 
 export const msg = (text, kind) => el("div", { class: "msg " + (kind || "") }, text);
 export const pill = (t, kind) => el("span", { class: "pill " + (kind || "") }, t);
 export const ymd = (d) => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
-export const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+export const daysAgo = (n) => addDays(todayStr(), -n);  // この端末の日付で（UTC だと朝9時前に1日ずれる）
 export function kv(obj, keys) {
   const t = el("table");
   for (const k of keys) if (val(obj[k]).trim()) t.append(el("tr", {}, el("th", {}, k), el("td", {}, el("pre", { style: "margin:0;background:none;padding:0;max-height:none" }, val(obj[k])))));
