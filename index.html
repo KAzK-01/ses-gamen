@@ -33,6 +33,11 @@
   .seg button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:99px; padding:6px 14px; font:inherit; font-size:14px; cursor:pointer; }
   .seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
   .late { color:var(--ng); font-weight:600; }
+  .scroll { overflow-x:auto; }
+  table.kpi th, table.kpi td { width:auto; white-space:nowrap; text-align:right; padding:6px 8px; }
+  table.kpi th:first-child { text-align:left; }
+  table.kpi .now { background:var(--bg); }
+  table.kpi td.ok { color:var(--ok); } table.kpi td.ng { color:var(--ng); }
   a.link { color:var(--acc); cursor:pointer; text-decoration:none; }
 
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#667085; --line:#e3e6ea; --acc:#2463eb; --ok:#127a3f; --ng:#b42318; --warn:#b54708; }

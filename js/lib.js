@@ -79,6 +79,27 @@ export function todayStr(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+// ---------- 毎月のKPI（家PCの goals.kpi_block が作った数字を出すだけ） ----------
+const KPI_NAMES = { 配信人材: "配信（人材）", 配信案件: "配信（案件）" };
+export const kpiLabel = (k) => KPI_NAMES[k] || k;
+// 今週あと何件か（null＝台帳が読めなかった）
+export function kpiLeft(n) {
+  if (n == null) return { text: "—", kind: "" };
+  return n <= 0 ? { text: "達成", kind: "ok" } : { text: `あと ${n}`, kind: "warn" };
+}
+// 棒の長さ（%）。目標0の週は満タン
+export function kpiPct(done, goal) {
+  if (done == null) return 0;
+  if (!(goal > 0)) return 100;
+  return Math.min(100, Math.round((done / goal) * 100));
+}
+export const kpiCell = (done, goal) => `${done == null ? "—" : done}/${goal}`;
+// 今週の棒：今週末までの累計目標に対して、どこまで来たか（「あと」と同じ物差し）
+export function kpiWeekPct(cumGoal, left) {
+  if (left == null) return 0;
+  return kpiPct(Math.max(cumGoal - left, 0), cumGoal);
+}
+
 const OPEN = new Set(["未着手", "進行中"]);
 // タスクの絞り込み：today＝期日が今日以前／week＝7日以内／doing＝進行中／all＝完了・不要以外。期日→優先の順、期日なしは最後
 export function filterTasks(rows, view, today) {
