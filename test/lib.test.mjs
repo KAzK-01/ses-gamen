@@ -82,3 +82,21 @@ import { todayStr as todayLocal } from "../js/lib.js";
 test("daysAgo(0) はこの端末の今日（朝9時前でも前日にならない）", () => {
   assert.equal(daysAgo(0), todayLocal());
 });
+
+test("pcStatus: 夜は更新お休み（17:00の後に更新があれば正常）", () => {
+  const r = pcStatus("2026-12-04T17:03:00+09:00", new Date("2026-12-04T23:00:00+09:00"));
+  assert.equal(r.ok, true);
+  assert.match(r.text, /夜は更新お休み（最終 12\/4 17:03）/);
+});
+test("pcStatus: 朝7時台の最初の更新中は前日17時の写しでも正常", () => {
+  const r = pcStatus("2026-12-03T17:03:00+09:00", new Date("2026-12-04T07:10:00+09:00"));
+  assert.equal(r.ok, true);
+});
+test("pcStatus: 7時40分になっても前日のままなら止まっているかも", () => {
+  const r = pcStatus("2026-12-03T17:03:00+09:00", new Date("2026-12-04T07:40:00+09:00"));
+  assert.equal(r.ok, false);
+});
+test("pcStatus: 夜でも夕方の更新が抜けていたら止まっているかも", () => {
+  const r = pcStatus("2026-12-04T12:00:00+09:00", new Date("2026-12-04T23:00:00+09:00"));
+  assert.equal(r.ok, false);
+});

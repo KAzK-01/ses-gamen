@@ -15,6 +15,7 @@ export async function render(box, { sb, go }) {
     if (!d) return box.replaceChildren(el("h2", {}, "ダッシュボード"), msg("まだ数字がありません（家PCの30分ごとの更新のあとに出ます）"));
     box.replaceChildren(el("h2", {}, "ダッシュボード"),
       el("p", { class: "sub" }, `数字は ${ago(rows[0]["作成日時"], new Date())} に家PCが作ったもの`),
+      (d.読めなかった || []).length ? msg(`読めなかったもの：${d.読めなかった.join("・")}（そのタスクは前回のまま。次の更新でもう一度読みます）`, "ng") : null,
       month(d), todayCard(d.今日 || {}, go),
       el("div", { class: "card" }, el("h3", {}, "新着"),
         el("div", { class: "grid" }, stat("案件 今日", a1), stat("人材 今日", j1), stat("案件 7日", a7), stat("人材 7日", j7))),

@@ -29,13 +29,32 @@ export function parseRoute(hash) {
 
 const pad = (n) => String(n).padStart(2, "0");
 
-// 家PCが最後に Supabase へ写した時刻から、動いているかを判断する
+// 家PCの30分ごとの更新は毎日 7:00〜17:00（Windowsタスク「SES朝コックピット」）
+const RUN_FIRST = 7 * 60, RUN_LAST = 17 * 60, STEP = 30;
+const at = (d, min) => { const x = new Date(d); x.setHours(0, min, 0, 0); return x; };
+// now の時点で、すでに始まっているはずの最後の更新の時刻
+function lastSlot(now) {
+  const m = now.getHours() * 60 + now.getMinutes();
+  if (m < RUN_FIRST) { const y = new Date(now); y.setDate(y.getDate() - 1); return at(y, RUN_LAST); }
+  return at(now, Math.min(RUN_LAST, Math.floor(m / STEP) * STEP));
+}
+function prevSlot(slot) {
+  const m = slot.getHours() * 60 + slot.getMinutes();
+  if (m <= RUN_FIRST) { const y = new Date(slot); y.setDate(y.getDate() - 1); return at(y, RUN_LAST); }
+  return new Date(slot - STEP * 60000);
+}
+
+// 家PCが最後に Supabase へ写した時刻から、動いているかを判断する。
+// 1つ前の更新（から30分の余裕）より古ければ「止まっているかも」。夜・朝一番の更新中は「お休み」
 export function pcStatus(lastIso, now) {
   if (!lastIso) return { ok: false, text: "まだ写しがありません" };
   const t = new Date(lastIso);
-  const min = Math.floor((now - t) / 60000);
-  if (min <= 90) return { ok: true, text: `最終更新 ${Math.max(min, 0)}分前` };
-  return { ok: false, text: `家PCが止まっているかも（最終 ${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}）` };
+  const stamp = `${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  const ok = t >= new Date(prevSlot(lastSlot(now)) - 30 * 60000);
+  if (!ok) return { ok: false, text: `家PCが止まっているかも（最終 ${stamp}）` };
+  const m = now.getHours() * 60 + now.getMinutes();
+  if (m < RUN_FIRST || m >= RUN_LAST + STEP || t < at(now, RUN_FIRST)) return { ok: true, text: `夜は更新お休み（最終 ${stamp}）` };
+  return { ok: true, text: `最終更新 ${Math.max(Math.floor((now - t) / 60000), 0)}分前` };
 }
 
 // "3分前" "2時間前" "12/3"

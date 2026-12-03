@@ -3,11 +3,15 @@ import { el, val, short, msg, pill, kv, body, q, fail, likeSafe, daysAgo, ymd, c
 import { todayStr } from "../lib.js";
 
 export async function render(box, ctx, id) {
-  const { sb, go } = ctx;
+  const { sb } = ctx;
   const karteBox = el("div");
   const inbox = inboxList(sb);
   box.replaceChildren(el("h2", {}, "顧客リスト：会社カルテ"),
-    el("div", { class: "card" }, await companyPicker(sb, (c) => go("kokyaku", c["会社キー"]))),
+    // 選んだらその場でカルテを出す（ページを作り直すと下の打ち合わせメモの書きかけが消えるため）。URL だけ合わせる
+    el("div", { class: "card" }, await companyPicker(sb, (c) => {
+      history.replaceState(null, "", `#/kokyaku/${encodeURIComponent(c["会社キー"])}`);
+      karte(sb, c, karteBox);
+    })),
     karteBox,
     await memoForm(sb, inbox.reload),
     el("div", { class: "card" }, el("h3", {}, "最近の受付"), inbox.node));
