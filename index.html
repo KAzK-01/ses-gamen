@@ -61,7 +61,7 @@
 // 公開してよいキー（これだけでは何も読めない。読めるのは本人としてログインしたときだけ）
 const SB_URL = "https://ocranlodkrlzkktafymp.supabase.co";
 const SB_KEY = "sb_publishable_5oR20kOICf4SmpgaoLxodg_eZQlXv9d";
-const ALLOW_SIGNUP = true;   // 本人の初回ログインが済んだら false にする（Supabase 側でも新規登録はオフ）
+const ALLOW_SIGNUP = false;  // 本人の初回ログインは済み（2026-12-03）。Supabase 側でも新規登録はオフ
 const REASONS = ["単価が合わない", "スキル不足", "場所・通勤", "年齢", "商流・案件側の条件", "時期が合わない", "人材側の都合", "提案済み・重複", "その他"];
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: "implicit" } });
 const $main = document.getElementById("main");
