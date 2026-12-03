@@ -47,3 +47,32 @@ test("pcStatus: 写しが無い", () => {
   assert.equal(r.ok, false);
   assert.equal(r.text, "まだ写しがありません");
 });
+
+import { filterTasks } from "../js/lib.js";
+const ROWS = [
+  { タスクキー: "a", 期日: "2026-12-03", 優先: 2, 状態: "未着手" },
+  { タスクキー: "b", 期日: "2026-12-04", 優先: 1, 状態: "進行中" },
+  { タスクキー: "c", 期日: "2026-12-09", 優先: 3, 状態: "未着手" },
+  { タスクキー: "d", 期日: "2026-12-14", 優先: 1, 状態: "未着手" },
+  { タスクキー: "e", 期日: null, 優先: 1, 状態: "未着手" },
+  { タスクキー: "f", 期日: "2026-12-01", 優先: 1, 状態: "完了" },
+  { タスクキー: "g", 期日: "2026-12-02", 優先: 1, 状態: "不要" },
+];
+const keys = (rs) => rs.map((r) => r.タスクキー);
+
+test("filterTasks: 今日＝期日が今日以前の未完了", () => {
+  assert.deepEqual(keys(filterTasks(ROWS, "today", "2026-12-04")), ["a", "b"]);
+});
+test("filterTasks: 今週＝7日以内の未完了", () => {
+  assert.deepEqual(keys(filterTasks(ROWS, "week", "2026-12-04")), ["a", "b", "c"]);
+});
+test("filterTasks: 進行中だけ", () => {
+  assert.deepEqual(keys(filterTasks(ROWS, "doing", "2026-12-04")), ["b"]);
+});
+test("filterTasks: すべて＝完了・不要以外、期日なしは最後", () => {
+  assert.deepEqual(keys(filterTasks(ROWS, "all", "2026-12-04")), ["a", "b", "c", "d", "e"]);
+});
+test("filterTasks: 同じ期日は優先の小さい順", () => {
+  const rs = [{ タスクキー: "x", 期日: "2026-12-04", 優先: 3, 状態: "未着手" }, { タスクキー: "y", 期日: "2026-12-04", 優先: 1, 状態: "未着手" }];
+  assert.deepEqual(keys(filterTasks(rs, "today", "2026-12-04")), ["y", "x"]);
+});
