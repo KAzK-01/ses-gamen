@@ -1,0 +1,49 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseRoute, pcStatus, PAGES } from "../js/lib.js";
+
+test("parseRoute: ページとID", () => {
+  assert.deepEqual(parseRoute("#/anken/M1"), { page: "anken", id: "M1" });
+  assert.deepEqual(parseRoute("#/tasks"), { page: "tasks", id: null });
+});
+
+test("parseRoute: ログインのリンクの戻りはダッシュボード", () => {
+  assert.deepEqual(parseRoute("#access_token=xx&type=magiclink"), { page: "dashboard", id: null });
+  assert.deepEqual(parseRoute("#error=access_denied"), { page: "dashboard", id: null });
+});
+
+test("parseRoute: 空・知らないページ・旧タブ名", () => {
+  assert.deepEqual(parseRoute(""), { page: "dashboard", id: null });
+  assert.deepEqual(parseRoute("#/nanika"), { page: "dashboard", id: null });
+  assert.deepEqual(parseRoute("#today"), { page: "matching", id: null });
+  assert.deepEqual(parseRoute("#karte"), { page: "kokyaku", id: null });
+  assert.deepEqual(parseRoute("#sagasu"), { page: "jinzai", id: null });
+  assert.deepEqual(parseRoute("#kaku"), { page: "shuinyu", id: null });
+});
+
+test("parseRoute: IDの日本語・記号は元に戻す", () => {
+  assert.deepEqual(parseRoute("#/kokyaku/" + encodeURIComponent("mail:株式会社A")), { page: "kokyaku", id: "mail:株式会社A" });
+});
+
+test("PAGES は7ページ", () => {
+  assert.equal(PAGES.length, 7);
+  assert.deepEqual(PAGES.map((p) => p[0]), ["dashboard", "tasks", "matching", "anken", "jinzai", "kokyaku", "shuinyu"]);
+});
+
+test("pcStatus: 90分以内は動いている", () => {
+  const r = pcStatus("2026-12-04T09:00:00+09:00", new Date("2026-12-04T10:00:00+09:00"));
+  assert.equal(r.ok, true);
+  assert.equal(r.text, "最終更新 60分前");
+});
+
+test("pcStatus: 90分を超えたら止まっているかも", () => {
+  const r = pcStatus("2026-12-04T08:00:00+09:00", new Date("2026-12-04T10:00:00+09:00"));
+  assert.equal(r.ok, false);
+  assert.match(r.text, /家PCが止まっているかも（最終 12\/4 08:00）/);
+});
+
+test("pcStatus: 写しが無い", () => {
+  const r = pcStatus(null, new Date());
+  assert.equal(r.ok, false);
+  assert.equal(r.text, "まだ写しがありません");
+});

@@ -5,19 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>SES画面</title>
-<style>
+<style>  header { position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--line); }
+  .bar { padding:8px 16px; display:flex; align-items:center; gap:12px; }
+  .bar b { white-space:nowrap; }
+  #menu { display:none; border:0; background:none; font-size:22px; line-height:1; padding:4px 6px; color:var(--ink); cursor:pointer; }
+  .pc { margin-left:auto; font-size:12px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pc.ng { color:var(--ng); font-weight:600; }
+  .out { font-size:13px; color:var(--sub); background:none; border:0; cursor:pointer; white-space:nowrap; }
+  #side { display:none; position:fixed; top:49px; left:0; bottom:0; width:220px; background:var(--card); border-right:1px solid var(--line); padding:10px 8px; overflow-y:auto; z-index:15; }
+  #side a { display:block; padding:10px 12px; border-radius:8px; color:var(--ink); text-decoration:none; margin-bottom:2px; }
+  #side a:hover { background:var(--bg); }
+  #side a.on { background:var(--acc); color:#fff; }
+  body.in #side { display:block; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  body.in main { margin-left:220px; }
+  @media (max-width:767px) {
+    body.in #menu { display:block; }
+    body.in #side { display:none; }
+    body.in.open #side { display:block; width:240px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+    body.in main { margin-left:auto; }
+  }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
+  .num { font-size:26px; font-weight:700; line-height:1.2; }
+  .bar-bg { height:8px; background:var(--bg); border-radius:99px; overflow:hidden; margin-top:6px; }
+  .bar-fg { height:100%; background:var(--acc); }
+  .seg { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:12px; }
+  .seg button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:99px; padding:6px 14px; font:inherit; font-size:14px; cursor:pointer; }
+  .seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .late { color:var(--ng); font-weight:600; }
+  a.link { color:var(--acc); cursor:pointer; text-decoration:none; }
+
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#667085; --line:#e3e6ea; --acc:#2463eb; --ok:#127a3f; --ng:#b42318; --warn:#b54708; }
   @media (prefers-color-scheme: dark) { :root { --bg:#14161a; --card:#1d2026; --ink:#e8eaee; --sub:#9aa3b2; --line:#2c313a; --acc:#6b9bff; --ok:#4ccf86; --ng:#ff7b72; --warn:#f5b35c; } }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
-  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); }
-  .bar { max-width:900px; margin:0 auto; padding:8px 16px; display:flex; align-items:center; gap:12px; }
   .bar b { font-size:16px; }
-  nav { display:flex; gap:4px; overflow-x:auto; }
-  nav button { border:0; background:none; padding:8px 12px; border-radius:8px; color:var(--sub); font-size:15px; cursor:pointer; white-space:nowrap; }
-  nav button.on { background:var(--acc); color:#fff; }
-  .out { margin-left:auto; font-size:13px; color:var(--sub); background:none; border:0; cursor:pointer; }
-  main { max-width:900px; margin:0 auto; padding:16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
   h2 { font-size:17px; margin:4px 0 12px; }
   h3 { font-size:15px; margin:12px 0 6px; }
@@ -46,285 +68,16 @@
   .hide { display:none !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
-<header><div class="bar"><b>SES画面</b>
-  <nav id="tabs" class="hide">
-    <button data-t="today" class="on">今日</button><button data-t="karte">会社カルテ</button>
-    <button data-t="sagasu">さがす</button><button data-t="kaku">書く</button>
-  </nav>
+<header><div class="bar">
+  <button id="menu" class="hide" aria-label="メニュー">☰</button>
+  <b>SES画面</b>
+  <span id="pc" class="pc hide"></span>
   <button class="out hide" id="logout">ログアウト</button>
 </div></header>
+<nav id="side" aria-label="ページ"></nav>
 <main id="main"></main>
-<script>
-"use strict";
-// 公開してよいキー（これだけでは何も読めない。読めるのは本人としてログインしたときだけ）
-const SB_URL = "https://ocranlodkrlzkktafymp.supabase.co";
-const SB_KEY = "sb_publishable_5oR20kOICf4SmpgaoLxodg_eZQlXv9d";
-const ALLOW_SIGNUP = false;  // 本人の初回ログインは済み（2026-12-03）。Supabase 側でも新規登録はオフ
-const REASONS = ["単価が合わない", "スキル不足", "場所・通勤", "年齢", "商流・案件側の条件", "時期が合わない", "人材側の都合", "提案済み・重複", "その他"];
-const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: "implicit" } });
-const $main = document.getElementById("main");
-
-// ---------- 小さな道具（文字は必ず textContent で入れる：メール本文などをそのまま HTML にしない） ----------
-function el(tag, attrs, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (v == null || v === false) continue;
-    if (k === "class") e.className = v;
-    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else e.setAttribute(k, v === true ? "" : v);
-  }
-  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
-  return e;
-}
-const val = (v) => (v == null ? "" : String(v));
-const short = (s, n) => { s = val(s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
-const msg = (text, kind) => el("div", { class: "msg " + (kind || "") }, text);
-const pill = (t, kind) => el("span", { class: "pill " + (kind || "") }, t);
-const ymd = (d) => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
-const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
-function kv(obj, keys) {
-  const t = el("table");
-  for (const k of keys) if (val(obj[k]).trim()) t.append(el("tr", {}, el("th", {}, k), el("td", {}, el("pre", { style: "margin:0;background:none;padding:0;max-height:none" }, val(obj[k])))));
-  return t;
-}
-function body(text) { return text ? el("details", {}, el("summary", {}, "本文を見る"), el("pre", {}, val(text))) : null; }
-async function q(p) { const { data, error } = await p; if (error) throw error; return data || []; }
-function fail(box, e) { box.replaceChildren(msg("読み込めませんでした：" + (e.message || e), "ng")); }
-const likeSafe = (w) => w.replace(/[%*,()]/g, " ").trim();
-
-// ---------- ログイン ----------
-async function showLogin(note) {
-  document.getElementById("tabs").classList.add("hide");
-  document.getElementById("logout").classList.add("hide");
-  const email = el("input", { type: "email", placeholder: "メールアドレス", autocomplete: "email" });
-  const out = el("div");
-  const btn = el("button", { class: "btn", onclick: async () => {
-    if (!email.value.trim()) return;
-    btn.disabled = true;
-    const { error } = await sb.auth.signInWithOtp({ email: email.value.trim(),
-      options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: ALLOW_SIGNUP } });
-    btn.disabled = false;
-    out.replaceChildren(error ? msg("送れませんでした：" + error.message, "ng")
-                              : msg("ログイン用のリンクをメールで送りました。このブラウザでメールのリンクを開いてください。", "ok"));
-  } }, "ログインリンクを送る");
-  $main.replaceChildren(el("div", { class: "card" }, el("h2", {}, "ログイン"),
-    note ? msg(note, "ng") : null,
-    el("p", { class: "sub" }, "登録したメールアドレスにログイン用のリンクが届きます。"),
-    email, el("div", { style: "margin-top:10px" }, btn), out));
-}
-
-async function start() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return showLogin();
-  // 本人として許可されているか（許可前は何も読めない）
-  const { data, error } = await sb.from("会社").select("会社キー").limit(1);
-  if (error || !data || !data.length) {
-    return showLogin(`このアカウントはまだ許可されていません。Claude に「画面のIDを登録して」と伝えてください（ID: ${session.user.id}）`);
-  }
-  document.getElementById("tabs").classList.remove("hide");
-  document.getElementById("logout").classList.remove("hide");
-  show(location.hash.slice(1) || "today");
-}
-document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); showLogin(); };
-document.getElementById("tabs").onclick = (e) => { const t = e.target.dataset.t; if (t) { location.hash = t; show(t); } };
-function show(t) {
-  for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("on", b.dataset.t === t);
-  ({ today: tabToday, karte: tabKarte, sagasu: tabSagasu, kaku: tabKaku }[t] || tabToday)();
-}
-
-// ---------- 今日 ----------
-async function tabToday() {
-  const box = el("div", {}, msg("読み込み中…"));
-  $main.replaceChildren(el("h2", {}, "今日の提案"), box);
-  try {
-    const picks = await q(sb.from("今日の提案").select("*").order("順番"));
-    if (!picks.length) return box.replaceChildren(msg("今日の提案はまだありません（朝の更新のあとに出ます）"));
-    const aIds = [...new Set(picks.map((p) => p["案件メールID"]))], jIds = [...new Set(picks.map((p) => p["人材メールID"]))];
-    const [an, jn] = await Promise.all([
-      q(sb.from("案件").select("メールID,会社名,案件名,場所,スキル,単価,開始,リモート,本文,受信日").in("メールID", aIds)),
-      q(sb.from("人材").select("メールID,会社名,区分,頭文字,年齢,最寄駅,スキル,単価,開始,本文,受信日").in("メールID", jIds))]);
-    const A = Object.fromEntries(an.map((r) => [r["メールID"], r])), J = Object.fromEntries(jn.map((r) => [r["メールID"], r]));
-    box.replaceChildren(el("p", { class: "sub" }, `${picks[0]["日付"] || ""} の15件。判断はシートの次の更新で反映されます。`),
-      ...picks.map((p) => todayCard(p, A[p["案件メールID"]] || {}, J[p["人材メールID"]] || {})));
-  } catch (e) { fail(box, e); }
-}
-function todayCard(p, a, j) {
-  const judge = el("select", {}, ...["未", "送る", "見送り"].map((v) => el("option", { value: v, selected: v === p["判断"] }, v)));
-  if (!["未", "送る", "見送り"].includes(p["判断"])) judge.prepend(el("option", { value: p["判断"], selected: true }, p["判断"]));
-  const reason = el("select", {}, el("option", { value: "" }, "（見送り理由）"), ...REASONS.map((r) => el("option", { value: r }, r)));
-  const memo = el("input", { type: "text", placeholder: "メモ（任意）" });
-  const out = el("span", { class: "sub" });
-  const save = el("button", { class: "btn light", onclick: async () => {
-    save.disabled = true;
-    const v = reason.value && judge.value === "未" ? "見送り" : judge.value;
-    const { error } = await sb.from("受付").insert({ 種類: "判断", 中身: { キー: p["キー"], 判断: v, 理由: reason.value, メモ: memo.value } });
-    save.disabled = false;
-    out.textContent = error ? "保存できませんでした：" + error.message : "受け付けました（家PCが反映します）";
-  } }, "保存");
-  const kind = p["判断"] === "送る" ? "ok" : p["判断"] === "見送り" ? "ng" : p["判断"] === "未" ? "" : "warn";
-  return el("div", { class: "card" },
-    el("div", { class: "row" }, el("b", {}, `${p["順番"]}.`), pill(p["判断"] || "未", kind), p["見送り理由"] ? pill(p["見送り理由"]) : null),
-    el("div", { class: "two", style: "margin-top:6px" },
-      el("div", {}, el("div", { class: "sub" }, `人材（${val(j["区分"])}・${val(j["会社名"])}）`),
-        el("div", {}, `${val(j["頭文字"])} ${j["年齢"] ? j["年齢"] + "歳" : ""} ${val(j["最寄駅"])}`),
-        el("div", { class: "sub" }, `${short(j["スキル"], 80)} / ${short(j["単価"], 30)} / ${short(j["開始"], 20)}`), body(j["本文"])),
-      el("div", {}, el("div", { class: "sub" }, `案件（${val(a["会社名"])}）`),
-        el("div", {}, short(a["案件名"], 60)),
-        el("div", { class: "sub" }, `${short(a["場所"], 30)} / ${short(a["スキル"], 80)} / ${short(a["単価"], 30)}`), body(a["本文"]))),
-    el("div", { class: "row", style: "margin-top:8px" }, judge, reason, memo, save, out));
-}
-
-// ---------- 会社カルテ ----------
-async function companyPicker(onPick, placeholder) {
-  const inp = el("input", { type: "text", placeholder: placeholder || "会社名（一部でOK）" });
-  const list = el("div", { class: "list" });
-  let timer;
-  inp.addEventListener("input", () => {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      const w = likeSafe(inp.value);
-      if (w.length < 2) return list.replaceChildren();
-      try {
-        const rows = await q(sb.from("会社").select("会社キー,会社名,区分,ランク,最終接触日").ilike("会社名", `%${w}%`).order("区分").limit(15));
-        list.replaceChildren(...rows.map((r) => el("div", { style: "cursor:pointer", onclick: () => { inp.value = r["会社名"]; list.replaceChildren(); onPick(r); } },
-          r["会社名"], " ", pill(r["区分"]), r["ランク"] ? pill("ランク" + r["ランク"]) : null,
-          r["最終接触日"] ? el("span", { class: "sub" }, " 最終接触 " + r["最終接触日"]) : null)));
-        if (!rows.length) list.replaceChildren(el("div", { class: "sub" }, "見つかりません"));
-      } catch (e) { fail(list, e); }
-    }, 300);
-  });
-  return el("div", {}, inp, list);
-}
-async function tabKarte() {
-  const box = el("div");
-  $main.replaceChildren(el("h2", {}, "会社カルテ"), el("div", { class: "card" }, await companyPicker((c) => karte(c, box))), box);
-}
-async function karte(c, box) {
-  box.replaceChildren(msg("読み込み中…"));
-  try {
-    const key = c["会社キー"], name = c["会社名"];
-    const since = daysAgo(90);
-    const [co, ppl, rec, an, jn, sent] = await Promise.all([
-      q(sb.from("会社").select("*").eq("会社キー", key)),
-      q(sb.from("担当者").select("氏名,役職,メール,電話").eq("会社キー", key)),
-      q(sb.from("やりとり").select("日付,種類,話した内容,出てきた案件,出てきた人材,次にやること").eq("会社キー", key).order("日付", { ascending: false }).limit(20)),
-      q(sb.from("案件").select("受信日,案件名,場所,スキル,単価,本文").eq("会社キー", key).gte("受信日", since).order("受信日", { ascending: false }).limit(10)),
-      q(sb.from("人材").select("受信日,頭文字,年齢,最寄駅,スキル,単価,本文").eq("会社キー", key).gte("受信日", since).order("受信日", { ascending: false }).limit(10)),
-      q(sb.from("提案台帳").select("送信日時,種別,件名,反応,返信要旨").ilike("宛先会社", `%${likeSafe(name).slice(0, 12)}%`).order("送信日時", { ascending: false }).limit(15))]);
-    const x = co[0] || {};
-    box.replaceChildren(
-      el("div", { class: "card" }, el("h3", {}, name), kv(x, ["区分", "ランク", "スタンス", "タグ", "取引状況", "商流", "得意な技術・業界", "単価感", "最終接触日", "住所", "備考"])),
-      el("div", { class: "card" }, el("h3", {}, `担当者 ${ppl.length}人`),
-        el("div", { class: "list" }, ...ppl.map((p) => el("div", {}, `${val(p["氏名"])} ${val(p["役職"])}`, el("div", { class: "sub" }, `${val(p["メール"])} ${val(p["電話"])}`))))),
-      el("div", { class: "card" }, el("h3", {}, `やりとり（新しい順）`),
-        rec.length ? el("div", { class: "list" }, ...rec.map((r) => el("div", {}, el("b", {}, val(r["日付"])), " ", pill(val(r["種類"]) || "記録"),
-          el("div", {}, val(r["話した内容"])), r["次にやること"] ? el("div", { class: "sub" }, "次：" + r["次にやること"]) : null))) : el("p", { class: "sub" }, "記録なし")),
-      el("div", { class: "card" }, el("h3", {}, `送った提案・配信（${sent.length}）`),
-        el("div", { class: "list" }, ...sent.map((s) => el("div", {}, el("span", { class: "sub" }, val(s["送信日時"]).slice(0, 10)), " ", pill(val(s["種別"])),
-          pill(val(s["反応"]), s["反応"] === "面談調整" || s["反応"] === "決定" ? "ok" : s["反応"] === "見送り" ? "ng" : ""), " ", short(s["件名"], 50),
-          s["返信要旨"] ? el("div", { class: "sub" }, short(s["返信要旨"], 120)) : null)))),
-      el("div", { class: "two" },
-        el("div", { class: "card" }, el("h3", {}, `90日の案件メール ${an.length}件`), el("div", { class: "list" }, ...an.map((r) =>
-          el("div", {}, el("span", { class: "sub" }, val(r["受信日"])), " ", short(r["案件名"], 40), el("div", { class: "sub" }, short(r["スキル"], 60)), body(r["本文"]))))),
-        el("div", { class: "card" }, el("h3", {}, `90日の人材メール ${jn.length}件`), el("div", { class: "list" }, ...jn.map((r) =>
-          el("div", {}, el("span", { class: "sub" }, val(r["受信日"])), ` ${val(r["頭文字"])} ${r["年齢"] ? r["年齢"] + "歳" : ""} ${val(r["最寄駅"])}`,
-            el("div", { class: "sub" }, short(r["スキル"], 60)), body(r["本文"])))))));
-  } catch (e) { fail(box, e); }
-}
-
-// ---------- さがす ----------
-function tabSagasu() {
-  const kind = el("select", {}, el("option", { value: "人材" }, "人材"), el("option", { value: "案件" }, "案件"));
-  const words = el("input", { type: "text", placeholder: "例：Java 名古屋（空白で区切ると全部ふくむもの）" });
-  const days = el("select", {}, ...[["30", "30日"], ["90", "90日"], ["365", "1年"], ["0", "全部"]].map(([v, t]) => el("option", { value: v }, t)));
-  const box = el("div");
-  const go = async () => {
-    box.replaceChildren(msg("さがしています…"));
-    try {
-      const t = kind.value;
-      let qb = sb.from(t).select(t === "人材" ? "受信日,会社名,区分,頭文字,年齢,最寄駅,スキル,単価,開始,本文" : "受信日,会社名,案件名,場所,スキル,単価,開始,リモート,本文");
-      for (const w of words.value.split(/\s+/).map(likeSafe).filter(Boolean)) qb = qb.or(`スキル.ilike.*${w}*,本文.ilike.*${w}*`);
-      if (days.value !== "0") qb = qb.gte("受信日", daysAgo(+days.value));
-      const rows = await q(qb.order("受信日", { ascending: false }).limit(50));
-      box.replaceChildren(el("p", { class: "sub" }, `${rows.length}件${rows.length === 50 ? "（新しい50件まで）" : ""}`),
-        ...rows.map((r) => el("div", { class: "card" },
-          el("div", {}, el("span", { class: "sub" }, `${val(r["受信日"])} ${val(r["会社名"])}`), " ",
-            t === "人材" ? `${val(r["区分"])} ${val(r["頭文字"])} ${r["年齢"] ? r["年齢"] + "歳" : ""} ${val(r["最寄駅"])}` : `${short(r["案件名"], 50)} ${val(r["場所"])}`),
-          el("div", { class: "sub" }, `${short(r["スキル"], 100)} / ${short(r["単価"], 30)} / ${short(r["開始"], 20)}`), body(r["本文"]))));
-    } catch (e) { fail(box, e); }
-  };
-  words.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-  $main.replaceChildren(el("h2", {}, "人材・案件をさがす"),
-    el("div", { class: "card" }, el("div", { class: "row" }, kind, days), el("div", { style: "margin-top:8px" }, words),
-      el("div", { style: "margin-top:8px" }, el("button", { class: "btn", onclick: go }, "さがす"))), box);
-}
-
-// ---------- 書く ----------
-async function tabKaku() {
-  // 打ち合わせメモ
-  let picked = null;
-  const day = el("input", { type: "date", value: new Date().toISOString().slice(0, 10) });
-  const memo = el("textarea", { placeholder: "話したこと（そのまま台帳のメモに日付つきで足されます）" });
-  const nxtDay = el("input", { type: "date" });
-  const nxtText = el("input", { type: "text", placeholder: "次にやること（例：人材リストを送る）" });
-  const out1 = el("div");
-  const save1 = el("button", { class: "btn", onclick: async () => {
-    if (!picked) return out1.replaceChildren(msg("会社を選んでください", "ng"));
-    let nxt = "";
-    if (nxtText.value.trim()) {
-      if (!nxtDay.value) return out1.replaceChildren(msg("次にやることの期日を入れてください", "ng"));
-      const d = new Date(nxtDay.value);
-      nxt = `${d.getMonth() + 1}/${d.getDate()} ${nxtText.value.trim()}`;
-    }
-    const 中身 = { 会社名: picked["会社名"], 面談日: day.value ? ymd(new Date(day.value)) : "", メモ: memo.value.trim(), 次回アクション: nxt };
-    save1.disabled = true;
-    const { error } = await sb.from("受付").insert({ 種類: "メモ", 中身 });
-    save1.disabled = false;
-    if (error) return out1.replaceChildren(msg("保存できませんでした：" + error.message, "ng"));
-    out1.replaceChildren(msg("受け付けました。家PCが2分ほどで台帳シートに書きます。", "ok"));
-    memo.value = ""; nxtText.value = ""; nxtDay.value = ""; loadInbox();
-  } }, "台帳に書く");
-  // 聞いたニーズ
-  const nk = el("select", {}, el("option", { value: "案件" }, "案件（相手が欲しい人材）"), el("option", { value: "人材" }, "人材（相手が出せる人）"));
-  const who = el("input", { type: "text", placeholder: "相手（会社名 担当者）" });
-  const src = el("select", {}, ...["対面", "電話", "LINE", "Teams/Zoom"].map((s) => el("option", { value: s }, s)));
-  const nmemo = el("textarea", { placeholder: "例：7月～ / Java / 金山 / 2名 / 単価60万まで / BP可" });
-  const out2 = el("div");
-  const save2 = el("button", { class: "btn", onclick: async () => {
-    if (!nmemo.value.trim()) return out2.replaceChildren(msg("内容を書いてください", "ng"));
-    save2.disabled = true;
-    const { error } = await sb.from("受付").insert({ 種類: "ニーズ", 中身: { 種類: nk.value, 相手: who.value.trim(), メモ: nmemo.value.trim(), 入手: src.value } });
-    save2.disabled = false;
-    if (error) return out2.replaceChildren(msg("保存できませんでした：" + error.message, "ng"));
-    out2.replaceChildren(msg("受け付けました。✍手入力に入り、次の更新でマッチに乗ります。", "ok"));
-    nmemo.value = ""; loadInbox();
-  } }, "マッチに流す");
-  const inbox = el("div", { class: "list" });
-  async function loadInbox() {
-    try {
-      const rows = await q(sb.from("受付").select("id,日時,種類,状態,結果").order("id", { ascending: false }).limit(15));
-      inbox.replaceChildren(...rows.map((r) => el("div", {}, el("span", { class: "sub" }, new Date(r["日時"]).toLocaleString("ja-JP")), " ", pill(r["種類"]),
-        pill(r["状態"], r["状態"] === "反映済" ? "ok" : r["状態"] === "要確認" ? "ng" : "warn"), " ", el("span", { class: "sub" }, val(r["結果"])))));
-      if (!rows.length) inbox.replaceChildren(el("div", { class: "sub" }, "まだありません"));
-    } catch (e) { fail(inbox, e); }
-  }
-  $main.replaceChildren(el("h2", {}, "書く"),
-    el("div", { class: "card" }, el("h3", {}, "打ち合わせメモ → 顧客台帳"),
-      el("label", {}, "会社"), await companyPicker((c) => { picked = c; }, "会社名（一部でOK）→ 候補から選ぶ"),
-      el("label", {}, "会った日（面談日）"), day, el("label", {}, "メモ"), memo,
-      el("label", {}, "次にやること（期日と内容）"), el("div", { class: "row" }, nxtDay, el("div", { style: "flex:1;min-width:200px" }, nxtText)),
-      el("div", { style: "margin-top:10px" }, save1), out1),
-    el("div", { class: "card" }, el("h3", {}, "聞いたニーズ → マッチ"),
-      el("div", { class: "row" }, nk, src), el("label", {}, "相手"), who, el("label", {}, "内容"), nmemo,
-      el("div", { style: "margin-top:10px" }, save2), out2),
-    el("div", { class: "card" }, el("h3", {}, "最近の受付"), inbox));
-  loadInbox();
-}
-
-sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && location.hash.includes("access_token")) { history.replaceState(null, "", location.pathname); start(); } });
-start();
-</script>
 </body>
 </html>
