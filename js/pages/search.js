@@ -1,4 +1,4 @@
-// 案件DB・人材DB 共通の検索（段階①：今の「さがす」と同じ。一覧の作り込みは段階②）
+// 案件DB・人材DB 共通の検索（過去メール全部から）。一覧（dblist.js）の「過去メールから探す」で開く
 import { el, val, short, msg, body, q, fail, likeSafe, daysAgo } from "../ui.js";
 import { detailHref } from "../lib.js";
 
@@ -22,7 +22,7 @@ export function searchPage(box, sb, t) {
     } catch (e) { fail(list, e); }
   };
   words.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-  box.replaceChildren(el("h2", {}, `${t}DB`),
+  box.replaceChildren(el("h2", {}, `${t}DB：過去メールから探す`),
     el("div", { class: "card" }, el("div", { class: "row" }, days), el("div", { style: "margin-top:8px" }, words),
       el("div", { style: "margin-top:8px" }, el("button", { class: "btn", onclick: go }, "さがす"))), list);
   go();

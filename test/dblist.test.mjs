@@ -1,7 +1,7 @@
 // 案件DB・人材DB 一覧の絞り込みのテスト。node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { skillOptions, startBucket, priceBucket, filterList, START_BUCKETS, PRICE_BUCKETS } from "../js/lib.js";
+import { skillOptions, startBucket, priceBucket, filterList, START_BUCKETS, PRICE_BUCKETS, listDate } from "../js/lib.js";
 
 const T = "2026-12-04";
 const A = [
@@ -59,4 +59,10 @@ test("人材は区分（自社PP／BP）で絞る", () => {
     { 行: 3, 区分: "PP", ステータス: "注力人材", スキル一覧: [] }];
   assert.deepEqual(ids(filterList(J, { flow: "PP" }, T)), [3]);                  // 営業停止は既定で外す
   assert.deepEqual(ids(filterList(J, { flow: "PP", status: "" }, T)), [2, 3]);
+});
+
+test("一覧の受信日：時刻があれば日本時間で 12/04 11:17、なければ日付だけ", () => {
+  assert.equal(listDate("2026-12-04T02:17:18+00:00", "2026-12-04"), "12/04 11:17");
+  assert.equal(listDate(null, "2026-12-01"), "12/01");
+  assert.equal(listDate(null, null), "");
 });

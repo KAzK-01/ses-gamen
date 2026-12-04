@@ -94,6 +94,42 @@
   .mact { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
   .mact select { padding:6px 8px; } .mact input { flex:1; min-width:150px; padding:6px 10px; }
   .dtitle { font-size:20px; margin:6px 0 8px; }
+  /* 案件DB・人材DB の一覧：表は静かに、言語の札で切り替える */
+  main:has(.dbwrap) { max-width:1400px; }
+  .dbhead { display:flex; gap:6px 16px; flex-wrap:wrap; align-items:baseline; margin-bottom:8px; }
+  .dbhead h2 { margin:0; } .dbhead .cnt { font-size:17px; color:var(--ink); }
+  .dbf { padding:10px 12px; }
+  .frow { display:flex; gap:8px 10px; flex-wrap:wrap; align-items:flex-end; }
+  label.fl { margin:0; display:flex; flex-direction:column; gap:2px; font-size:12px; }
+  label.fl select, label.fl input { padding:6px 8px; font-size:14px; }
+  label.fl.grow { flex:1; min-width:180px; } label.fl.grow input { width:100%; }
+  .langs { display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--line); margin:4px 0 10px; scrollbar-width:thin; }
+  .langs button { flex:none; border:0; border-bottom:2px solid transparent; background:none; color:var(--ink); font:inherit; font-size:14px; padding:8px 10px 6px; cursor:pointer; white-space:nowrap; }
+  .langs button .n { color:var(--sub); font-size:12px; margin-left:4px; }
+  .langs button.on { color:var(--acc); border-bottom-color:var(--acc); font-weight:700; } .langs button.on .n { color:var(--acc); }
+  .langs select { flex:none; align-self:center; margin-left:6px; padding:4px 8px; font-size:13px; }
+  .langs select.on { border-color:var(--acc); color:var(--acc); font-weight:700; }
+  .dbwrap { overflow:auto; max-height:calc(100vh - 250px); min-height:200px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  table.db { font-size:13.5px; min-width:1180px; }
+  table.db th { position:sticky; top:0; z-index:1; width:auto; background:var(--card); white-space:nowrap; padding:8px 8px; border-bottom:2px solid var(--line); font-size:12.5px; }
+  table.db td { padding:7px 8px; line-height:1.45; }
+  table.db tbody tr:hover > td { background:color-mix(in srgb, var(--acc) 5%, transparent); }
+  table.db .nw { white-space:nowrap; } table.db .co { min-width:8em; max-width:11em; } table.db .ov { min-width:14em; max-width:22em; } table.db .ov .sub { white-space:nowrap; }
+  table.db .sk { min-width:13em; } table.db .at { min-width:8em; max-width:12em; color:var(--sub); } table.db .num-c { text-align:right; }
+  table.db tr.bodyrow > td { background:var(--bg); } table.db tr.bodyrow pre { margin:0; max-height:420px; background:var(--card); }
+  button.thb { border:0; background:none; padding:0; font:inherit; color:inherit; cursor:pointer; }
+  th[aria-sort=ascending], th[aria-sort=descending] { color:var(--acc); }
+  button.chip { font:inherit; font-size:12px; margin:0 3px 3px 0; cursor:pointer; }
+  .chip.on { color:var(--acc); border-color:var(--acc); } .chip.ok { color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, var(--line)); }
+  .tg { display:inline-block; font-size:11px; font-weight:700; padding:0 6px; border-radius:4px; margin-right:6px; vertical-align:1px; }
+  .tg.pp { color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, transparent); }
+  button.linkbtn { border:0; background:none; padding:0; font:inherit; color:var(--acc); cursor:pointer; }
+  .mh { display:flex; align-items:baseline; gap:4px; margin:0 0 6px; }
+  ul.mlist { list-style:none; margin:0; padding:0; }
+  .mi { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); } .mi:last-child { border-bottom:0; }
+  .score { flex:none; min-width:40px; text-align:center; font-weight:800; font-size:16px; padding:4px 0; border-radius:8px; background:var(--bg); color:var(--ink); }
+  .mi-b { min-width:0; }
+  @media (max-width:720px) { .dbwrap { max-height:70vh; } label.fl { flex:1 1 40%; } label.fl select { width:100%; } }
   a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
   @media (max-width:720px) {
     .mpoints, .mpair { grid-template-columns:1fr; }

@@ -250,6 +250,16 @@ export function receivedText(dt, d, now) {
   return `${s.slice(5, 7)}/${s.slice(8, 10)}（${t === "今日" ? "今日" : t + "前"}）`;
 }
 
+// 一覧の受信日（短く）：時刻があれば 12/04 11:17、なければ 12/04
+export function listDate(dt, d) {
+  if (dt) {
+    const p = Object.fromEntries(JST_PARTS.formatToParts(new Date(dt)).map((x) => [x.type, x.value]));
+    return `${p.month}/${p.day} ${p.hour}:${p.minute}`;
+  }
+  const s = String(d || "");
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s.slice(5, 7)}/${s.slice(8, 10)}` : "";
+}
+
 const lines = (s) => String(s || "").split("\n").map((x) => x.trim()).filter(Boolean);
 
 // Claude の評価：印・一言・選んだ理由（仕組み）・一致した点・しない点（確認することも）
