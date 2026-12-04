@@ -3,7 +3,7 @@
 import { el, val, short, msg, pill, body, q, fail, likeSafe, daysAgo, ymd, companyPicker, inboxList, put } from "../ui.js";
 import { todayStr, sinceText } from "../lib.js";
 import { RANKS, STANCES, NONE, splitTags, countOpts, filterCompanies, sortCompanies, distRows, companyCsvRows, csvText,
-  sjisEncode, tagSuggest, oddDomains } from "../kokyaku_lib.js";
+  sjisEncode, tagSuggest, oddDomains, CO_COLS } from "../kokyaku_lib.js";
 import { VOCAB, IMPLIES } from "../vocab.js";
 
 export async function render(box, { sb }, id) { return id ? detail(box, sb, id) : list(box, sb); }
@@ -13,7 +13,6 @@ const TOP = 14;
 const STALE = 60;                         // S・A で会っていないと赤くする日数（台帳画面と同じ）
 const QUICK = ["Java", "C#", "VB", ".NET", "C", "C++", "PHP", "Python", "JavaScript", "TypeScript", "COBOL", "SQL",
   "Oracle", "AWS", "インフラ", "ネットワーク", "組込み", "車載", "制御", "テスト", "PM", "PMO"];
-const CO_COLS = "会社キー,会社名,区分,ランク,スタンス,タグ,得意言語,最終接触日,取引状況,商流,得意な技術・業界,単価感,自社の担当営業,住所,備考";
 const EDIT = [["ランク", "select"], ["スタンス", "select"], ["タグ", "text"], ["取引状況", "text"], ["商流", "text"], ["得意な技術・業界", "text"],
   ["単価感", "text"], ["自社の担当営業", "text"], ["住所", "text"], ["備考", "area"]];
 const PERSON = ["氏名", "役職", "メール", "電話"];

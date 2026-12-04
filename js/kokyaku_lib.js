@@ -4,6 +4,11 @@
 export const RANKS = ["S", "A", "B", "C", "✕"];
 export const STANCES = ["上位(案件出し)", "両方(案件メイン)", "両方(人材メイン)", "所属(人材だし)"];
 export const NONE = "（未設定）";
+
+// PostgREST の select に渡す列。文字・数字・_ 以外（「・」など）が入る列名は "" で囲む（囲まないと「failed to parse select」になる）
+export function selectCols(names) { return names.map((n) => (/^[\p{L}\p{N}_]+$/u.test(n) ? n : `"${n}"`)).join(","); }
+export const CO_COLS = selectCols(["会社キー", "会社名", "区分", "ランク", "スタンス", "タグ", "得意言語", "最終接触日", "取引状況", "商流",
+  "得意な技術・業界", "単価感", "自社の担当営業", "住所", "備考"]);
 const FREE = new Set(["gmail.com", "yahoo.co.jp", "outlook.jp", "outlook.com", "hotmail.com", "icloud.com",
   "docomo.ne.jp", "ezweb.ne.jp", "softbank.ne.jp", "i.softbank.jp", "au.com", "me.com"]);
 const MAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;

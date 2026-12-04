@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { splitTags, countOpts, filterCompanies, sortCompanies, distName, distRows, companyCsvRows, csvText,
-  sjisEncode, sjisCan, tagSuggest, oddDomains, NONE } from "../js/kokyaku_lib.js";
+  sjisEncode, sjisCan, tagSuggest, oddDomains, NONE, selectCols, CO_COLS } from "../js/kokyaku_lib.js";
 import { VOCAB, IMPLIES } from "../js/vocab.js";
 
 const C = [
@@ -100,4 +100,10 @@ test("ドメインが仲間と違う担当者（違う会社の人かも）。�
     { 担当者キー: "4", メール: "d@gmail.com" }, { 担当者キー: "5", メール: "" }];
   assert.deepEqual([...oddDomains(ps)], ["3"]);
   assert.deepEqual([...oddDomains(ps.slice(1, 3))], []);              // 1人ずつなら決められない
+});
+
+test("読む列：「・」など文字以外が入った列名は \"\" で囲む（囲まないと PostgREST が読めない）", () => {
+  assert.equal(selectCols(["会社キー", "得意な技術・業界", "単価感"]), '会社キー,"得意な技術・業界",単価感');
+  for (const c of CO_COLS.split(",")) assert.ok(/^"[^"]+"$/.test(c) || /^[\p{L}\p{N}_]+$/u.test(c), c);
+  assert.ok(CO_COLS.includes('"得意な技術・業界"'));
 });
