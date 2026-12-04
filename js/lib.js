@@ -303,3 +303,47 @@ export function matchSummary(picks, jm) {
 
 // 案件DB・人材DB の詳細ページ（#/anken/ID・#/jinzai/ID）
 export const detailHref = (page, id) => (id ? `#/${page}/${encodeURIComponent(id)}` : "");
+
+// ---------- 案件DB・人材DB の一覧（コックピットの案件タブ・人材タブと同じ中身） ----------
+export const START_BUCKETS = ["今月まで", "来月", "再来月", "3か月以上先", "未記載"];
+export const PRICE_BUCKETS = ["〜50万", "51〜60万", "61〜70万", "71万〜", "スキル見合い・未記載"];
+const CLOSED = new Set(["募集終了", "営業停止"]);
+
+// 言語の札：[名前, 件数] を多い順（同じなら名前順）
+export function skillOptions(rows) {
+  const n = new Map();
+  for (const r of rows) for (const s of r.スキル一覧 || []) n.set(s, (n.get(s) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"));
+}
+
+// 開始月（"YYYY-MM"）を今日から見た区分に。即日と今月以前は「今月まで」
+export function startBucket(r, today) {
+  if (r.即日) return START_BUCKETS[0];
+  if (!r.開始月) return START_BUCKETS[4];
+  const [y, m] = r.開始月.split("-").map(Number);
+  const [ty, tm] = today.split("-").map(Number);
+  const d = (y - ty) * 12 + (m - tm);
+  return START_BUCKETS[d <= 0 ? 0 : d === 1 ? 1 : d === 2 ? 2 : 3];
+}
+
+export function priceBucket(n) {
+  if (n == null) return PRICE_BUCKETS[4];
+  return PRICE_BUCKETS[n <= 50 ? 0 : n <= 60 ? 1 : n <= 70 ? 2 : 3];
+}
+
+// f = {days, skill, start, flow, status, price, q}。status を渡さなければ「終了・停止を除く」、"" ならすべて
+export function filterList(rows, f, today) {
+  const since = f.days ? addDays(today, -f.days) : "";
+  const word = (f.q || "").trim().toLowerCase();
+  return rows.filter((r) => {
+    if (since && r.受信日 && r.受信日 < since) return false;
+    if (f.skill && !(r.スキル一覧 || []).includes(f.skill)) return false;
+    if (f.start && startBucket(r, today) !== f.start) return false;
+    if (f.flow && (r.商流 || r.区分) !== f.flow) return false;
+    if (f.status === undefined ? CLOSED.has(r.ステータス) : f.status && r.ステータス !== f.status) return false;
+    if (f.price && priceBucket(r.単価数値) !== f.price) return false;
+    if (word && ![r.会社, r.概要, r.スキル, (r.スキル一覧 || []).join(" "), r.勤務地, r.属性, r.本文, r.開始, r.単価]
+      .some((v) => (v || "").toLowerCase().includes(word))) return false;
+    return true;
+  });
+}
