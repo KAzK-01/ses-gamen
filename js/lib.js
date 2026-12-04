@@ -326,6 +326,24 @@ export function skillOptions(rows) {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"));
 }
 
+// 言語のプルダウンに出すもの（プログラミング言語だけ。工程・DB・クラウド・製品は入れない＝「言葉」欄か行のスキルで絞る）
+export const LANGS = ["Java", "JavaScript", "TypeScript", "C#", "C", "C++", ".NET", "VB", "VB.NET", "VBA", "VBScript",
+  "Python", "PHP", "Go", "Ruby", "Kotlin", "Swift", "Scala", "Rust", "Dart", "Perl", "R", "Objective-C", "COBOL",
+  "PL/I", "PL/1", "PL/SQL", "SQL", "RPG", "ABAP", "Apex", "Shell", "PowerShell", "MATLAB", "Fortran", "HTML/CSS"];
+const LANG_SET = new Set(LANGS);
+export const langOptions = (rows) => skillOptions(rows).filter(([s]) => LANG_SET.has(s));
+
+// ステータス（家PCの status.py と同じ値。先頭が書いていないときの値）。画面で変えたら受付 → 家PCが status.json とシートへ
+export const STATUS = { 案件: ["募集中", "注力", "募集終了"], 人材: ["営業中", "注力人材", "営業停止"] };
+export function statusRequest(t, row, value) {
+  const k = String((row && row.概要) ?? "").trim(), vs = STATUS[t];
+  if (!k || !vs || !vs.includes(value) || value === ((row && row.ステータス) || vs[0])) return null;
+  return { 種類: "ステータス", 中身: { 区分: t, 概要: k, ステータス: value } };
+}
+// 注力（案件＝注力・人材＝注力人材）。配信の清書と今日の提案で優先される（家PCの haishin・today_pick）
+export const isFocus = (s) => s === "注力" || s === "注力人材";
+export const focusFirst = (list, statusOf) => [...list.filter((x) => isFocus(statusOf(x))), ...list.filter((x) => !isFocus(statusOf(x)))];
+
 // 開始月（"YYYY-MM"）を今日から見た区分に。即日と今月以前は「今月まで」
 export function startBucket(r, today) {
   if (r.即日) return START_BUCKETS[0];

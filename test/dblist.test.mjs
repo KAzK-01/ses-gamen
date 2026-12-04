@@ -1,7 +1,7 @@
 // 案件DB・人材DB 一覧の絞り込みのテスト。node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { skillOptions, startBucket, priceBucket, filterList, START_BUCKETS, PRICE_BUCKETS, listDate } from "../js/lib.js";
+import { skillOptions, startBucket, priceBucket, filterList, START_BUCKETS, PRICE_BUCKETS, listDate, LANGS, langOptions, STATUS, statusRequest, isFocus, focusFirst } from "../js/lib.js";
 
 const T = "2026-12-04";
 const A = [
@@ -13,6 +13,34 @@ const A = [
 
 test("言語の札：多い順、同じ数なら名前順", () => {
   assert.deepEqual(skillOptions(A), [["Java", 2], ["C#", 1], ["PHP", 1], ["Spring", 1]]);
+});
+
+test("言語のプルダウン：言語だけ（工程・DB・クラウドは入れない）、多い順", () => {
+  const rows = [{ スキル一覧: ["Java", "テスト", "設計"] }, { スキル一覧: ["Java", "C#", "AWS", "Oracle"] }, { スキル一覧: ["要件定義"] }, {}];
+  assert.deepEqual(langOptions(rows), [["Java", 2], ["C#", 1]]);
+  for (const w of ["テスト", "設計", "要件定義", "AWS", "Oracle", "Linux", "Spring"]) assert.ok(!LANGS.includes(w), w);
+  for (const w of ["Java", "C#", "PHP", "Python", "COBOL", "SQL", ".NET"]) assert.ok(LANGS.includes(w), w);
+});
+
+test("ステータスの受付：概要がある行だけ・決まった値だけ・今と違うときだけ", () => {
+  assert.deepEqual(STATUS, { 案件: ["募集中", "注力", "募集終了"], 人材: ["営業中", "注力人材", "営業停止"] });
+  const r = { 概要: " 物流Java ", ステータス: "募集中" };
+  assert.deepEqual(statusRequest("案件", r, "注力"), { 種類: "ステータス", 中身: { 区分: "案件", 概要: "物流Java", ステータス: "注力" } });
+  assert.equal(statusRequest("案件", { 概要: " ", ステータス: "募集中" }, "注力"), null);   // キー（概要）が無い
+  assert.equal(statusRequest("案件", { ステータス: "募集中" }, "注力"), null);
+  assert.equal(statusRequest("案件", r, "注力人材"), null);                               // 案件には無い値
+  assert.equal(statusRequest("案件", r, "募集中"), null);                                 // 今と同じ
+  assert.equal(statusRequest("案件", { 概要: "x" }, "募集中"), null);                      // 書いていなければ募集中
+  assert.equal(statusRequest("人材", { 概要: "A.B 30歳", ステータス: "営業中" }, "注力人材").中身.区分, "人材");
+  assert.equal(statusRequest("その他", r, "注力"), null);
+});
+
+test("注力：注力・注力人材を先頭に寄せる（中の順は保つ）", () => {
+  assert.ok(isFocus("注力") && isFocus("注力人材"));
+  assert.ok(!isFocus("募集中") && !isFocus("営業停止") && !isFocus(null) && !isFocus(""));
+  const xs = [{ id: 1, s: "営業中" }, { id: 2, s: "注力人材" }, { id: 3 }, { id: 4, s: "注力人材" }];
+  assert.deepEqual(focusFirst(xs, (x) => x.s).map((x) => x.id), [2, 4, 1, 3]);
+  assert.deepEqual(focusFirst([], (x) => x.s), []);
 });
 
 test("開始の分け方：即日と今月以前は『今月まで』、書いていなければ『未記載』", () => {

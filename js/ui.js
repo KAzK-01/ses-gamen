@@ -19,6 +19,12 @@ export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter(
 export const short = (s, n) => { s = val(s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
 export const msg = (text, kind) => el("div", { class: "msg " + (kind || "") }, text);
 export const pill = (t, kind) => el("span", { class: "pill " + (kind || "") }, t);
+// 画面の下に一言（6秒で消える）。kind＝"ng" で赤
+export function toast(text, kind) {
+  const t = el("div", { class: "toast " + (kind || ""), role: "status" }, text);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 6000);
+}
 export const ymd = (d) => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
 export const daysAgo = (n) => addDays(todayStr(), -n);  // この端末の日付で（UTC だと朝9時前に1日ずれる）
 export function kv(obj, keys) {

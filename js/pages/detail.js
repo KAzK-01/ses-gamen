@@ -1,8 +1,8 @@
 // 案件・人材の詳細（#/anken/メールID・#/jinzai/メールID）。一覧・マッチング・検索から開く
 // 元のメール（案件・人材）が無い行（手入力・自社PP）は一覧の行で出す。下に「合いそうな相手」（マッチ候補）
-import { el, val, msg, pill, q, fail, put } from "../ui.js";
-import { gmailLink, receivedText, detailHref } from "../lib.js";
-import { LIST } from "./dblist.js";
+import { el, val, msg, q, fail, put } from "../ui.js";
+import { gmailLink, receivedText, detailHref, isFocus, focusFirst } from "../lib.js";
+import { LIST, statusSelect } from "./dblist.js";
 
 const FIELDS = {
   案件: [["会社", "会社名"], ["名前", "案件名"], ["単価", "単価"], ["開始", "開始"], ["場所", "場所"], ["リモート", "リモート"],
@@ -13,7 +13,7 @@ const FIELDS = {
 const LIST_FIELDS = [["会社", "会社"], ["概要", "概要"], ["単価", "単価"], ["開始", "開始"], ["勤務地", "勤務地"], ["リモート", "リモート"],
   ["属性", "属性"], ["スキル", "スキル"]];
 
-// 合いそうな相手（家PCのマッチと同じ：直近21日・東海・条件で外したものは出ない）
+// 合いそうな相手（家PCのマッチと同じ：直近21日・東海・条件で外したものは出ない）。注力を先頭に（同じ中は点数順）
 async function matches(sb, t, id) {
   const other = t === "案件" ? "人材" : "案件";
   const O = LIST[other];
@@ -24,13 +24,15 @@ async function matches(sb, t, id) {
       const ids = cs.map((c) => (t === "案件" ? c.人材メールID : c.案件メールID)).filter(Boolean);
       const rows = ids.length ? await q(sb.from(O.table).select("メールID,会社,概要,単価,勤務地,開始,区分,商流,ステータス").in("メールID", ids)) : [];
       const by = new Map(rows.map((r) => [r.メールID, r]));
-      const items = cs.map((c) => {
-        const oid = t === "案件" ? c.人材メールID : c.案件メールID;
+      const oidOf = (c) => (t === "案件" ? c.人材メールID : c.案件メールID);
+      const items = focusFirst(cs, (c) => (by.get(oidOf(c)) || {}).ステータス).map((c) => {
+        const oid = oidOf(c);
         const r = by.get(oid) || {};
         return el("li", { class: "mi" },
           el("span", { class: "score", title: "仕組みの点数" }, String(c.点数 ?? "")),
           el("div", { class: "mi-b" },
-            el("div", {}, r.区分 === "PP" ? el("span", { class: "tg pp" }, "自社PP") : null,
+            el("div", {}, isFocus(r.ステータス) ? el("span", { class: "tg fo" }, "★注力") : null,
+              r.区分 === "PP" ? el("span", { class: "tg pp" }, "自社PP") : null,
               oid ? el("a", { class: "link strong", href: detailHref(O.page, oid) }, val(r.概要) || `（${other}名なし）`) : val(r.概要),
               el("span", { class: "sub" }, `　${[r.会社, other === "人材" ? c.単価人材 : c.単価案件, r.勤務地, r.開始].filter(Boolean).join(" ／ ")}`)),
             el("div", { class: "mwhy" }, ...val(c.一致スキル).split(",").filter(Boolean).map((s) => el("span", { class: "chip ok" }, s)),
@@ -59,14 +61,13 @@ export async function detailPage(box, sb, t, id) {
       if (v) dl.append(el("dt", {}, k), el("dd", {}, c === "年齢" ? v + "歳" : v));
     }
     const gm = gmailLink(id);
-    const st = l && l.ステータス;
     const text = (r && r.本文) || (l && l.本文);
     put(box, 
       el("div", { class: "row" }, back),
       el("article", { class: "card" },
         el("div", { class: "side-h" }, el("span", {},
           el("span", { class: "tag" }, t), " ",
-          st ? pill(st, st.startsWith("注力") ? "warn" : C.status[2] === st ? "" : "ok") : null,
+          l ? statusSelect(sb, t, l, (v) => { l.ステータス = v; }) : null,
           l && l.商流 === "PPのみ" ? el("span", { class: "tg pp" }, "PPのみ（自社社員まで）") : null,
           l && l.区分 === "PP" ? el("span", { class: "tg pp" }, "自社PP") : null),
         recv ? el("span", { class: "sub" }, "仕入れ " + recv) : null),
