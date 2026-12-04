@@ -1,4 +1,5 @@
-// 案件DB（段階①：検索。一覧・詳細・マッチ相手は段階②）
+// 案件DB：検索。#/anken/メールID なら詳細
 import { searchPage } from "./search.js";
+import { detailPage } from "./detail.js";
 
-export async function render(box, { sb }) { searchPage(box, sb, "案件"); }
+export async function render(box, { sb }, id) { return id ? detailPage(box, sb, "案件", id) : searchPage(box, sb, "案件"); }

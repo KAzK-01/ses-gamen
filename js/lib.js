@@ -186,10 +186,10 @@ export function streak(rows, today) {
 
 // 受付（画面から頼んだこと）の、タスク・ルーティンごとのいちばん新しい1件（反映待ち・要確認を出す）
 export const inboxKey = (r) => (r.種類 === "ルーティン" ? `ルーティン:${(r.中身 || {}).期間}|${(r.中身 || {}).項目}` : (r.中身 || {}).キー);
-export function inboxByKey(rows) {
+export function inboxByKey(rows, kinds = ["下書き", "状態", "電話", "ルーティン"]) {
   const m = new Map();
   for (const r of [...rows].sort((a, b) => b.id - a.id)) {
-    if (!["下書き", "状態", "電話", "ルーティン"].includes(r.種類)) continue;
+    if (!kinds.includes(r.種類)) continue;
     const k = inboxKey(r);
     if (k && !m.has(k)) m.set(k, r);
   }
@@ -228,3 +228,78 @@ export function telLinks(text) {
     .map((label) => ({ label, href: "tel:" + label.replace(/[^\d+]/g, "") }))
     .filter((x) => x.href.length > 4);
 }
+
+// ---------- マッチング（今日の提案） ----------
+
+// 元のメールを Gmail で開くリンク（経歴書もここから見る・保存する）。案件の「#2」は1通に複数案件の印なので外す
+export function gmailLink(mailId) {
+  const id = String(mailId || "").split("#")[0].trim();
+  return id ? "https://mail.google.com/mail/u/0/#search/" + encodeURIComponent("rfc822msgid:" + id) : "";
+}
+
+// 仕入れた日時（日本時間）と、どれだけ前か。時刻の無い古い行は日付だけ
+const JST_PARTS = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export function receivedText(dt, d, now) {
+  if (dt) {
+    const p = Object.fromEntries(JST_PARTS.formatToParts(new Date(dt)).map((x) => [x.type, x.value]));
+    return `${p.month}/${p.day} ${p.hour}:${p.minute}（${sinceText(dt, now).text}前）`;
+  }
+  const s = String(d || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+  const t = sinceText(s, now).text;
+  return `${s.slice(5, 7)}/${s.slice(8, 10)}（${t === "今日" ? "今日" : t + "前"}）`;
+}
+
+const lines = (s) => String(s || "").split("\n").map((x) => x.trim()).filter(Boolean);
+
+// Claude の評価：印・一言・選んだ理由（仕組み）・一致した点・しない点（確認することも）
+export function aiPoints(j, p) {
+  j = j || {}; p = p || {};
+  let good = lines(j.AIの一致);
+  const sk = String(p.一致スキル || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!good.length && sk.length && j.AIの印) good = ["一致スキル：" + sk.join("、")];
+  const bad = lines(j.AIの不一致);
+  if (String(j.AIのチェック || "").trim()) bad.push("確認：" + String(j.AIのチェック).trim());
+  return { mark: j.AIの印 || "", reason: j.AIの理由 || "", why: String(p.仕組みの理由 || "").split("・").map((x) => x.trim()).filter(Boolean), good, bad };
+}
+
+// シートと同じ並び：Claude の ○→△→未判定→×、同じ印は順番どおり
+const MARK_RANK = { "○": 0, "△": 1, "×": 3 };
+export function matchOrder(picks, jm) {
+  const r = (p) => MARK_RANK[(jm[p.キー] || {}).AIの印] ?? 2;
+  return [...picks].sort((a, b) => r(a) - r(b) || (a.順番 || 0) - (b.順番 || 0));
+}
+
+// スキルの文の中で、一致したスキルに印を付ける（英数字の途中では付けない＝JavaScript の Java は付けない）
+export function skillSegments(text, matched) {
+  const s = String(text || "");
+  if (!s) return [];
+  const words = String(matched || "").split(/[,、/・\s]+/).map((w) => w.trim()).filter((w) => w.length >= 2 && /^[\p{L}\p{N}.+#-]+$/u.test(w));
+  if (!words.length) return [{ t: s, hit: false }];
+  const esc = words.sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(?<![A-Za-z0-9])(?:${esc.join("|")})(?![A-Za-z0-9#+])`, "gi");
+  const out = [];
+  let i = 0;
+  for (const m of s.matchAll(re)) {
+    if (m.index > i) out.push({ t: s.slice(i, m.index), hit: false });
+    out.push({ t: m[0], hit: true });
+    i = m.index + m[0].length;
+  }
+  if (i < s.length) out.push({ t: s.slice(i), hit: false });
+  return out;
+}
+
+// 上に出す数：Claude の印と、判断
+export function matchSummary(picks, jm) {
+  const marks = { "○": 0, "△": 0, "×": 0, 未判定: 0 }, judges = {};
+  for (const p of picks) {
+    const m = (jm[p.キー] || {}).AIの印;
+    marks[m in marks ? m : "未判定"]++;
+    const v = p.判断 || "未";
+    judges[v] = (judges[v] || 0) + 1;
+  }
+  return { marks, judges };
+}
+
+// 案件DB・人材DB の詳細ページ（#/anken/ID・#/jinzai/ID）
+export const detailHref = (page, id) => (id ? `#/${page}/${encodeURIComponent(id)}` : "");

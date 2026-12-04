@@ -1,4 +1,5 @@
-// 人材DB（段階①：検索。一覧・詳細・経歴書は段階②）
+// 人材DB：検索。#/jinzai/メールID なら詳細
 import { searchPage } from "./search.js";
+import { detailPage } from "./detail.js";
 
-export async function render(box, { sb }) { searchPage(box, sb, "人材"); }
+export async function render(box, { sb }, id) { return id ? detailPage(box, sb, "人材", id) : searchPage(box, sb, "人材"); }
