@@ -39,6 +39,26 @@
   table.kpi .now { background:var(--bg); }
   table.kpi td.ok { color:var(--ok); } table.kpi td.ng { color:var(--ng); }
   a.link { color:var(--acc); cursor:pointer; text-decoration:none; }
+  .summary { display:flex; gap:8px 20px; flex-wrap:wrap; align-items:baseline; }
+  .sec { border-left:4px solid var(--line); }
+  .sec.reply { border-left-color:var(--ng); } .sec.routine { border-left-color:var(--ok); }
+  .sec.promise { border-left-color:var(--warn); } .sec.call { border-left-color:var(--acc); }
+  .sec > h3 { display:flex; gap:8px; align-items:baseline; margin:0 0 2px; font-size:16px; }
+  .task { padding:12px 0; border-bottom:1px solid var(--line); }
+  .task:last-child { border-bottom:0; padding-bottom:4px; }
+  .task.wait { opacity:.6; }
+  .sum { margin-top:4px; }
+  .note { font-size:14px; margin-top:2px; } .note.ng { color:var(--ng); } .note.acc { color:var(--acc); }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .acts select { padding:6px 8px; }
+  button.btn.small { padding:6px 12px; font-size:14px; }
+  a.tel { display:inline-block; padding:6px 12px; border:1px solid var(--acc); border-radius:8px; color:var(--acc); text-decoration:none; }
+  .pend { color:var(--warn); font-size:13px; }
+  .rt { display:flex; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .rt:last-child { border-bottom:0; }
+  .rt.done > div > div:first-child { color:var(--sub); }
+  .chk { flex:none; width:30px; height:30px; border-radius:8px; border:2px solid var(--line); background:var(--card); color:transparent; font-weight:700; font-size:16px; cursor:pointer; }
+  .chk.on { background:var(--ok); border-color:var(--ok); color:#fff; }
 
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#667085; --line:#e3e6ea; --acc:#2463eb; --ok:#127a3f; --ng:#b42318; --warn:#b54708; }
   @media (prefers-color-scheme: dark) { :root { --bg:#14161a; --card:#1d2026; --ink:#e8eaee; --sub:#9aa3b2; --line:#2c313a; --acc:#6b9bff; --ok:#4ccf86; --ng:#ff7b72; --warn:#f5b35c; } }

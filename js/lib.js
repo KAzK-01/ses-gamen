@@ -120,3 +120,111 @@ export function filterTasks(rows, view, today) {
     return (a.優先 ?? 5) - (b.優先 ?? 5);
   });
 }
+
+// ---------- タスク一覧（返信・依頼／ルーティン／約束・フォロー／電話・SMS）。2026-12-04 ----------
+// 状態の値（ses.タスク）と画面の呼び名
+export const TASK_STATES = [["未着手", "未対応"], ["進行中", "対応中"], ["待ち", "待ち"], ["完了", "対応済み"], ["不要", "削除"]];
+export const stateLabel = (v) => (TASK_STATES.find(([k]) => k === v) || [v, v])[1];
+const ACTIVE = new Set(["未着手", "進行中"]);
+export const SHOWN = new Set(["未着手", "進行中", "待ち"]);
+
+// タスクキーの頭 → どの区分に出すか（昔の「判断」タスクはルーティンに移ったので出さない）
+export function sectionOf(t) {
+  const head = String(t.タスクキー || "").split(":")[0];
+  if (head === "返信") return "reply";
+  if (head === "電話") return "call";
+  if (["フォロー", "次回", "会う", "月末TEL", "受付"].includes(head)) return "promise";
+  return null;
+}
+
+// 届いてからの時間。24時間を過ぎたら late。時刻の無い古い行（YYYY-MM-DD）は日数で
+export function sinceText(iso, now) {
+  const s = String(iso || "");
+  if (!s) return { text: "", late: false };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const days = Math.round((Date.parse(todayStr(now) + "T00:00:00Z") - Date.parse(s + "T00:00:00Z")) / 86400000);
+    return { text: days <= 0 ? "今日" : `${days}日`, late: days >= 1 };
+  }
+  const min = Math.max(Math.floor((now - new Date(s)) / 60000), 0);
+  if (min < 60) return { text: `${min}分`, late: false };
+  if (min < 48 * 60) return { text: `${Math.floor(min / 60)}時間`, late: min >= 24 * 60 };
+  return { text: `${Math.floor(min / 1440)}日`, late: true };
+}
+
+// 家PC（Python の isocalendar）と同じ週の名前 "YYYY-Www"
+export function isoWeek(ymd) {
+  const d = new Date(ymd + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 3);       // その週の木曜
+  const y = d.getUTCFullYear();
+  const w = 1 + Math.floor((d - Date.UTC(y, 0, 1)) / (7 * 86400000));
+  return `${y}-W${String(w).padStart(2, "0")}`;
+}
+
+const ROUTINE_ORDER = ["判断", "提案", "配信", "返信", "電話", "週目標", "月末TEL"];
+// 今日の分（毎日＝今日・毎週＝今週・月末＝今月）を決まった順で
+export function todayRoutines(rows, today) {
+  const want = new Set([today, isoWeek(today), today.slice(0, 7)]);
+  return rows.filter((r) => want.has(r.期間))
+    .sort((a, b) => ROUTINE_ORDER.indexOf(a.項目) - ROUTINE_ORDER.indexOf(b.項目));
+}
+// ✓の数（削除したものは数えない）
+export function routineCount(rows) {
+  const live = rows.filter((r) => r.状態 !== "不要");
+  return { done: live.filter((r) => r.状態 === "済").length, total: live.length };
+}
+// 毎日の分が全部 ✓ の日が何日続いたか。今日がまだ途中なら今日は数えずに昨日から（家PCが動かなかった日は飛ばす）
+export function streak(rows, today) {
+  const by = {};
+  for (const r of rows) if (r.区分 === "毎日" && r.期間 <= today) (by[r.期間] ||= []).push(r);
+  let n = 0;
+  for (const d of Object.keys(by).sort().reverse()) {
+    if (by[d].every((r) => r.状態 === "済" || r.状態 === "不要")) n++;
+    else if (d !== today) break;
+  }
+  return n;
+}
+
+// 受付（画面から頼んだこと）の、タスク・ルーティンごとのいちばん新しい1件（反映待ち・要確認を出す）
+export const inboxKey = (r) => (r.種類 === "ルーティン" ? `ルーティン:${(r.中身 || {}).期間}|${(r.中身 || {}).項目}` : (r.中身 || {}).キー);
+export function inboxByKey(rows) {
+  const m = new Map();
+  for (const r of [...rows].sort((a, b) => b.id - a.id)) {
+    if (!["下書き", "状態", "電話", "ルーティン"].includes(r.種類)) continue;
+    const k = inboxKey(r);
+    if (k && !m.has(k)) m.set(k, r);
+  }
+  return m;
+}
+
+const time = (s) => { const t = Date.parse(s || ""); return Number.isNaN(t) ? 0 : t; };
+// 区分の中の並び：返信・電話は新しい順、約束は期日順（期日なしは最後）。待ちはいちばん下
+export function sortSection(rows, sec) {
+  const wait = (r) => (r.状態 === "待ち" ? 1 : 0);
+  return [...rows].sort((a, b) => {
+    if (wait(a) !== wait(b)) return wait(a) - wait(b);
+    if (sec === "reply") return time((b.詳細 || {}).届いた) - time((a.詳細 || {}).届いた);
+    if (sec === "call") return time((b.詳細 || {}).送信) - time((a.詳細 || {}).送信);
+    if (a.期日 !== b.期日) {
+      if (!a.期日) return 1;
+      if (!b.期日) return -1;
+      return a.期日 < b.期日 ? -1 : 1;
+    }
+    return (a.優先 ?? 5) - (b.優先 ?? 5);
+  });
+}
+
+// 今日やること：返信・電話の未対応/対応中と、期日が今日までの約束・フォロー
+export function todoCount(rows, today) {
+  return rows.filter((r) => {
+    const sec = sectionOf(r);
+    if (!sec || !ACTIVE.has(r.状態)) return false;
+    return sec !== "promise" || (!!r.期日 && r.期日 <= today);
+  }).length;
+}
+
+// "090-1234-5678 / 052-000-0000" → 押せる電話番号（tel: には数字と + だけ）
+export function telLinks(text) {
+  return String(text || "").split("/").map((s) => s.trim()).filter(Boolean)
+    .map((label) => ({ label, href: "tel:" + label.replace(/[^\d+]/g, "") }))
+    .filter((x) => x.href.length > 4);
+}
