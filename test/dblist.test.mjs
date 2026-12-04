@@ -1,7 +1,7 @@
 // 案件DB・人材DB 一覧の絞り込みのテスト。node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { skillOptions, startBucket, priceBucket, filterList, START_BUCKETS, PRICE_BUCKETS, listDate, LANGS, langOptions, STATUS, statusRequest, isFocus, focusFirst } from "../js/lib.js";
+import { skillOptions, startBucket, priceBucket, filterList, START_BUCKETS, PRICE_BUCKETS, listDate, LANGS, langOptions, STATUS, statusRequest, isFocus, focusFirst, sortList } from "../js/lib.js";
 
 const T = "2026-12-04";
 const A = [
@@ -41,6 +41,18 @@ test("注力：注力・注力人材を先頭に寄せる（中の順は保つ�
   const xs = [{ id: 1, s: "営業中" }, { id: 2, s: "注力人材" }, { id: 3 }, { id: 4, s: "注力人材" }];
   assert.deepEqual(focusFirst(xs, (x) => x.s).map((x) => x.id), [2, 4, 1, 3]);
   assert.deepEqual(focusFirst([], (x) => x.s), []);
+});
+
+test("並び：受信日は新しいものが上（日時が無ければ日付、どちらも無い手入力は下）", () => {
+  const rows = [
+    { 行: 1, 受信日: "2026-12-01", 受信日時: "2026-12-01T01:00:00+00:00" },
+    { 行: 2, 受信日: null, 受信日時: null },
+    { 行: 3, 受信日: "2026-12-04", 受信日時: "2026-12-03T23:30:00+00:00" },   // 日本時間 12/4 8:30
+    { 行: 4, 受信日: "2026-12-03", 受信日時: null },
+  ];
+  assert.deepEqual(sortList(rows, "受信日").map((r) => r.行), [3, 4, 1, 2]);
+  assert.deepEqual(sortList(rows, undefined).map((r) => r.行), [3, 4, 1, 2]);     // 既定は受信日
+  assert.deepEqual(sortList([{ 行: 1, 単価数値: 50 }, { 行: 2, 単価数値: 70 }, { 行: 3 }], "単価").map((r) => r.行), [2, 1, 3]);
 });
 
 test("開始の分け方：即日と今月以前は『今月まで』、書いていなければ『未記載』", () => {

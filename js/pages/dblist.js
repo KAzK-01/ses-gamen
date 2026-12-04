@@ -2,7 +2,7 @@
 // 言語の札・プルダウンの絞り込み・マッチ数。概要を押すと詳細、過去メールは前の検索で
 import { el, val, short, msg, pill, q, fail, put, toast } from "../ui.js";
 import { searchPage } from "./search.js";
-import { langOptions, LANGS, STATUS, statusRequest, isFocus, filterList, START_BUCKETS, PRICE_BUCKETS, listDate, detailHref, todayStr } from "../lib.js";
+import { langOptions, LANGS, STATUS, statusRequest, isFocus, LIST_SORTS as SORTS, LIST_DESC as DESC, sortList, filterList, START_BUCKETS, PRICE_BUCKETS, listDate, detailHref, todayStr } from "../lib.js";
 
 export const LIST = {
   案件: { table: "案件一覧", page: "anken", flow: [["PPのみ", "PPのみ（自社社員まで）"], ["BP可", "BP可"]],
@@ -30,8 +30,6 @@ export function statusSelect(sb, t, row, onSaved) {
   return s;
 }
 const COLS = ["受信日", "会社", "概要", "スキル", "単価", "ステータス", "勤務地", "開始", "リモート", "属性", "マッチ", "本文"];
-const SORTS = { 受信日: (r) => r.行, 単価: (r) => r.単価数値 ?? -1, 開始: (r) => (r.即日 ? "0" : r.開始月 || "9"), マッチ: (r) => r.マッチ数 || 0 };
-const DESC = { 単価: true, マッチ: true };
 
 const load = (k) => { try { return JSON.parse(sessionStorage.getItem(k)) || {}; } catch { return {}; } };
 const keep = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* 保存できなくても動く */ } };
@@ -129,8 +127,7 @@ export async function listPage(box, sb, t) {
     const base = filterList(rows, { ...f, skill: "" }, today);
     const shown = f.skill ? base.filter((r) => (r.スキル一覧 || []).includes(f.skill)) : base;
     const sk = f.sort && SORTS[f.sort] ? f.sort : "受信日";
-    const key = SORTS[sk];
-    const list = [...shown].sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (DESC[sk] ? -1 : 1) || a.行 - b.行; });
+    const list = sortList(shown, sk);
     paintLangs(base);
     const made = rows[0] && rows[0].写した日時;
     const old = made && Date.now() - new Date(made).getTime() > 3 * 3600000;

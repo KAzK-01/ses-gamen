@@ -340,6 +340,16 @@ export function statusRequest(t, row, value) {
   if (!k || !vs || !vs.includes(value) || value === ((row && row.ステータス) || vs[0])) return null;
   return { 種類: "ステータス", 中身: { 区分: t, 概要: k, ステータス: value } };
 }
+// 一覧の並び（見出しを押して変える）。受信日は新しいものが上（日時が無ければ日付の朝、どちらも無い手入力は下）
+const recvTime = (r) => (r.受信日時 ? Date.parse(r.受信日時) : r.受信日 ? Date.parse(r.受信日 + "T00:00:00+09:00") : -Infinity);
+export const LIST_SORTS = { 受信日: recvTime, 単価: (r) => r.単価数値 ?? -1, 開始: (r) => (r.即日 ? "0" : r.開始月 || "9"), マッチ: (r) => r.マッチ数 || 0 };
+export const LIST_DESC = { 受信日: true, 単価: true, マッチ: true };
+export function sortList(list, sk) {
+  sk = LIST_SORTS[sk] ? sk : "受信日";
+  const key = LIST_SORTS[sk], d = LIST_DESC[sk] ? -1 : 1;
+  return [...list].sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * d || a.行 - b.行; });
+}
+
 // 注力（案件＝注力・人材＝注力人材）。配信の清書と今日の提案で優先される（家PCの haishin・today_pick）
 export const isFocus = (s) => s === "注力" || s === "注力人材";
 export const focusFirst = (list, statusOf) => [...list.filter((x) => isFocus(statusOf(x))), ...list.filter((x) => !isFocus(statusOf(x)))];
