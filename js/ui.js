@@ -14,6 +14,8 @@ export function el(tag, attrs, ...kids) {
   return e;
 }
 export const val = (v) => (v == null ? "" : String(v));
+// 子を入れ替える。null・false は飛ばす（replaceChildren にそのまま渡すと「null」という字が出る）
+export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false)); return node; }
 export const short = (s, n) => { s = val(s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
 export const msg = (text, kind) => el("div", { class: "msg " + (kind || "") }, text);
 export const pill = (t, kind) => el("span", { class: "pill " + (kind || "") }, t);

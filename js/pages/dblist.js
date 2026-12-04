@@ -1,6 +1,6 @@
 // 案件DB・人材DB の一覧（コックピットの案件タブ・人材タブと同じ中身。家PCが30分ごとに写す）
 // 言語の札・プルダウンの絞り込み・マッチ数。概要を押すと詳細、過去メールは前の検索で
-import { el, val, short, msg, pill, q, fail } from "../ui.js";
+import { el, val, short, msg, pill, q, fail, put } from "../ui.js";
 import { searchPage } from "./search.js";
 import { skillOptions, filterList, START_BUCKETS, PRICE_BUCKETS, listDate, detailHref, todayStr } from "../lib.js";
 
@@ -69,7 +69,7 @@ export async function listPage(box, sb, t) {
     const tab = (v, text, n) => el("button", { role: "tab", "aria-selected": String((f.skill || "") === v), class: (f.skill || "") === v ? "on" : "",
       onclick: () => set("skill", v) }, text, el("span", { class: "n" }, n));
     const inRest = rest.some(([s]) => s === f.skill);
-    langs.replaceChildren(tab("", "すべて", base.length), ...top.map(([s, n]) => tab(s, s, n)),
+    put(langs, tab("", "すべて", base.length), ...top.map(([s, n]) => tab(s, s, n)),
       rest.length ? el("select", { class: inRest ? "on" : "", "aria-label": "ほかの言語", onchange: (e) => set("skill", e.target.value) },
         el("option", { value: "" }, `ほかの言語（${rest.length}）`), ...rest.map(([s, n]) => el("option", { value: s, selected: s === f.skill }, `${s}（${n}）`))) : null);
   }
@@ -119,7 +119,7 @@ export async function listPage(box, sb, t) {
     paintLangs(base);
     const made = rows[0] && rows[0].写した日時;
     const old = made && Date.now() - new Date(made).getTime() > 3 * 3600000;
-    head.replaceChildren(el("h2", {}, `${t}DB`),
+    put(head, el("h2", {}, `${t}DB`),
       el("span", { class: "sub" }, `${rows.length}件中 `, el("b", { class: "cnt" }, String(list.length)), "件"),
       made ? el("span", { class: old ? "sub late" : "sub" }, `${listDate(made)} の一覧${old ? "（古いままです。家PCの更新を確かめてください）" : ""}`) : null);
     const th = (c) => SORTS[c]

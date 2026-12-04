@@ -1,5 +1,5 @@
 // ダッシュボード：毎月のKPI（今週・週ごと）・今日やること・新着・最近の反応（家PCが30分ごとに作る数字を読む）
-import { el, val, short, msg, pill, q, fail } from "../ui.js";
+import { el, val, short, msg, pill, q, fail, put } from "../ui.js";
 import { todayStr, addDays, ago, kpiLabel, kpiLeft, kpiWeekPct, kpiCell } from "../lib.js";
 
 export async function render(box, { sb, go }) {
@@ -13,7 +13,7 @@ export async function render(box, { sb, go }) {
       cnt("案件", today), cnt("人材", today), cnt("案件", addDays(today, -6)), cnt("人材", addDays(today, -6))]);
     const d = rows[0] ? rows[0]["中身"] : null;
     if (!d) return box.replaceChildren(el("h2", {}, "ダッシュボード"), msg("まだ数字がありません（家PCの30分ごとの更新のあとに出ます）"));
-    box.replaceChildren(el("h2", {}, "ダッシュボード"),
+    put(box, el("h2", {}, "ダッシュボード"),
       el("p", { class: "sub" }, `数字は ${ago(rows[0]["作成日時"], new Date())} に家PCが作ったもの`),
       (d.読めなかった || []).length ? msg(`読めなかったもの：${d.読めなかった.join("・")}（そのタスクは前回のまま。次の更新でもう一度読みます）`, "ng") : null,
       ...(d.KPI ? [kpiWeek(d.KPI), kpiMonth(d.KPI, d)] : [month(d)]), todayCard(d.今日 || {}, go),

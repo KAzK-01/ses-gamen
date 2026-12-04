@@ -1,6 +1,6 @@
 // 案件・人材の詳細（#/anken/メールID・#/jinzai/メールID）。一覧・マッチング・検索から開く
 // 元のメール（案件・人材）が無い行（手入力・自社PP）は一覧の行で出す。下に「合いそうな相手」（マッチ候補）
-import { el, val, msg, pill, q, fail } from "../ui.js";
+import { el, val, msg, pill, q, fail, put } from "../ui.js";
 import { gmailLink, receivedText, detailHref } from "../lib.js";
 import { LIST } from "./dblist.js";
 
@@ -61,7 +61,7 @@ export async function detailPage(box, sb, t, id) {
     const gm = gmailLink(id);
     const st = l && l.ステータス;
     const text = (r && r.本文) || (l && l.本文);
-    box.replaceChildren(
+    put(box, 
       el("div", { class: "row" }, back),
       el("article", { class: "card" },
         el("div", { class: "side-h" }, el("span", {},
